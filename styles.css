@@ -150,3 +150,11 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
   .card .thumbs .thumb { flex: 1; width: auto; }
 }
 input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+/* Charger size by config */
+.cfglist { font-size: 13px; }
+.cfglist .plist { margin: 0; flex-direction: column; gap: 3px; }
+.cfglist .plist li { background: none; border: 0; padding: 0; font-size: 13px; }
+.cfglist .pn { font-size: 12px; padding: 1px 6px; margin: 0 4px 0 0; }
+.cfgwarn { color: var(--warn); font-weight: 600; }
+.bcard .laptops li small { color: var(--muted); }

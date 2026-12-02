@@ -5,7 +5,7 @@ Run this after you edit the CSV:  python3 scripts/build_data.py
 The page loads batteries.js as a plain script, so the site works from
 GitHub Pages and also when index.html is opened straight from disk.
 """
-import csv, json, pathlib
+import csv, json, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
 rows = list(csv.DictReader(open(root / "data" / "batteries.csv", newline="", encoding="utf-8")))
 for r in rows:
@@ -14,6 +14,15 @@ for r in rows:
     r["alias"] = [p.strip() for p in r["alias"].split("|") if p.strip()]
     r["charger_part_numbers"] = [p.strip() for p in r.get("charger_part_numbers", "").split(";") if p.strip()]
     r["ram_configs"] = [p.strip() for p in r.get("ram_configs", "").split(";") if p.strip()]
+    # "65 W: integrated graphics; 130 W USB-C: RTX 3050" -> [{"watts": 65, "connector": "", "when": "..."}, ...]
+    # An empty connector means the same plug as charger_connector.
+    cfgs = []
+    for x in r.get("charger_configs", "").split(";"):
+        head, _, when = x.partition(":")
+        m = re.match(r"\s*(\d+)\s*W\s*(.*)", head)
+        if m:
+            cfgs.append({"watts": int(m.group(1)), "connector": m.group(2).strip(), "when": when.strip()})
+    r["charger_configs"] = cfgs
     # "Keyboard: A, B | Fan: C" -> {"Keyboard": ["A", "B"], "Fan": ["C"]}
     r["replaceable_part_numbers"] = {
         k.strip(): [p.strip() for p in v.split(",") if p.strip()]

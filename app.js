@@ -68,9 +68,16 @@
     const parts = (r.charger_part_numbers || []).map((p) => pn(p, toks, false)).join("");
     const src = r.charger_source_url ? `<a href="${esc(r.charger_source_url)}" target="_blank" rel="noopener">source</a>` : "";
     const notes = r.charger_notes ? `<details class="notes"><summary>Charger notes</summary>${esc(r.charger_notes)}</details>` : "";
+    // The adapter size depends on the GPU or CPU for some models. List each size with the config that needs it.
+    const cfgs = r.charger_configs || [];
+    const byCfg = cfgs.length ? `<dl class="partlist cfglist"><dt class="tag">By config</dt><dd><ul class="plist">${cfgs.map((c) => {
+      const l = `${c.watts} W${c.connector ? " · " + c.connector : ""}`;
+      return `<li><span class="pn type" data-copy="${esc(l)}">${hilite(l, toks)}</span> ${hilite(c.when, toks)}</li>`;
+    }).join("")}</ul></dd></dl>` : "";
     return `<div class="charger">
       <div class="parts"><span class="tag">Charger</span><span class="pn type" data-copy="${esc(label)}">${hilite(label, toks)}</span>${parts}</div>
-      <div class="meta">${r.charger_output ? `<span>${esc(r.charger_output)}</span>` : ""}${confBadge(r.charger_confidence)}${src}</div>
+      <div class="meta">${r.charger_output ? `<span>${esc(r.charger_output)}</span>` : ""}${cfgs.length ? `<span class="cfgwarn">size depends on config</span>` : ""}${confBadge(r.charger_confidence)}${src}</div>
+      ${byCfg}
       ${notes}
     </div>`;
   }
@@ -158,11 +165,21 @@
     const map = new Map();
     for (const r of rows) {
       if (!r.charger_watts && !r.charger_connector) continue;
-      const key = r.brand + "|" + r.charger_watts + "|" + r.charger_connector;
-      if (!map.has(key)) map.set(key, { brand: r.brand, watts: r.charger_watts, connector: r.charger_connector, output: r.charger_output, parts: new Set(), laptops: [] });
-      const g = map.get(key);
-      (r.charger_part_numbers || []).forEach((p) => g.parts.add(p));
-      g.laptops.push(r.model);
+      const add = (watts, connector, when, main) => {
+        const key = r.brand + "|" + watts + "|" + connector;
+        if (!map.has(key)) map.set(key, { brand: r.brand, watts, connector, output: main ? r.charger_output : "", parts: new Set(), laptops: [] });
+        const g = map.get(key);
+        if (main) {
+          if (!g.output) g.output = r.charger_output;
+          (r.charger_part_numbers || []).forEach((p) => g.parts.add(p));
+        }
+        if (!g.laptops.some((l) => l.model === r.model)) g.laptops.push({ model: r.model, when });
+      };
+      const cfgs = r.charger_configs || [];
+      const mainCfg = cfgs.find((c) => c.watts === r.charger_watts && (!c.connector || c.connector === r.charger_connector));
+      add(r.charger_watts, r.charger_connector, mainCfg ? mainCfg.when : "", true);
+      // Also list the laptop under each other adapter size that some configs need.
+      for (const c of cfgs) if (c !== mainCfg) add(c.watts, c.connector || r.charger_connector, c.when, false);
     }
     return [...map.values()].sort((a, b) => a.brand.localeCompare(b.brand) || (a.watts || 0) - (b.watts || 0) || a.connector.localeCompare(b.connector));
   }
@@ -175,7 +192,7 @@
         <h2><span class="brand">${hilite(g.brand, toks)}</span> ${pn(label, toks, true)}</h2>
         <div class="parts">${parts}</div>
         <div class="meta">${g.output ? `<span>${esc(g.output)}</span>` : ""}<span>fits ${g.laptops.length} model${g.laptops.length === 1 ? "" : "s"}</span></div>
-        <ul class="laptops">${g.laptops.map((m) => `<li>${hilite(m, toks)}</li>`).join("")}</ul>
+        <ul class="laptops">${g.laptops.map((l) => `<li>${hilite(l.model, toks)}${l.when ? ` <small>(${hilite(l.when, toks)})</small>` : ""}</li>`).join("")}</ul>
       </div>
     </article>`;
   }

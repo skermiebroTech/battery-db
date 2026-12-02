@@ -37,6 +37,7 @@ The URL hash keeps the search, so you can share a link such as `#q=latitude%2074
    | `charger_confidence` | `high`, `medium`, or `low` |
    | `charger_source_url` | Page that gave the adapter data |
    | `charger_notes` | Other wattages or connectors that shipped with some configs |
+   | `charger_configs` | Adapter size for each config when the GPU or CPU changes it, separated by `; `. Each entry is `<watts> W[ connector]: <config>`, for example `90 W: integrated graphics; 130 W: NVIDIA RTX A2000`. Leave out the connector when it is the same as `charger_connector`. The site lists the laptop under each size in the **Chargers** view |
    | `ram_upgradable` | `yes` (all RAM in slots), `partial` (soldered RAM plus a slot), or `no` (all soldered) |
    | `ram_type` | Memory type, for example `DDR4-3200 SO-DIMM` or `LPDDR5 (soldered)` |
    | `ram_slots` | Number of memory slots the user can reach (`0` if none) |
